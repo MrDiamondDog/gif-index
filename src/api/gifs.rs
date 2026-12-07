@@ -1,6 +1,7 @@
 use dioxus::fullstack::*;
 use dioxus::prelude::*;
 
+#[cfg(feature = "server")]
 use crate::db;
 use crate::types::gifs::*;
 

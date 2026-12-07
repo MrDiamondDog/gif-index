@@ -11,8 +11,7 @@ fn test_db_user() {
         username: "Your mom".to_string(),
         password: "12345".to_string(),
     })
-    .expect("Error creating new user")
-    .expect("create_user returned None");
+    .expect("Error creating new user");
     assert_matches!(crate::db::get_user(_new_user.username), Ok(Some(_new_user)));
 }
 
@@ -24,8 +23,7 @@ fn test_db_gifs() {
     );
 
     let _new_gif = crate::db::create_gif(vec!["Test 1".to_string(), "Test 2".to_string()])
-        .expect("Error creating new gif")
-        .expect("create_gif returned None");
+        .expect("Error creating new gif");
     assert_matches!(crate::db::get_gif(_new_gif.clone().id), Ok(Some(_new_gif)));
     let _gif_vec = vec![_new_gif.clone()];
     assert_matches!(crate::db::get_gifs(), Ok(_gif_vec));
