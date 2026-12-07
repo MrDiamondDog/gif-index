@@ -1,0 +1,27 @@
+[package]
+name = "gif-index"
+version = "0.1.0"
+authors = ["MrDiamondDog"]
+edition = "2021"
+
+[dependencies]
+dioxus-asset-resolver = "0.7.1"
+dioxus = { version = "0.7.1", features = ["router", "fullstack"] }
+futures = "0.3.34"
+serde_json = "1.0.154"
+serde = "1.0.229"
+argon2 = "0.6.0"
+dioxus-fullstack = "0.7.10"
+sqlite = "0.37.4"
+rand = "0.10.4"
+axum = "0.8.9"
+
+[features]
+default = ["web", "server"]
+web = ["dioxus/web"]
+desktop = ["dioxus/desktop"]
+mobile = ["dioxus/mobile"]
+server = ["dioxus/server"]
+
+[patch.crates-io]
+dioxus-asset-resolver = { path = "./patches/dioxus/packages/asset-resolver" }
