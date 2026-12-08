@@ -1,8 +1,8 @@
 use argon2::{Argon2, PasswordHasher};
 use rand::distr::{Alphanumeric, SampleString};
 
-pub fn generate_id() -> String {
-    Alphanumeric.sample_string(&mut rand::rng(), 16)
+pub fn generate_id(len: usize) -> String {
+    Alphanumeric.sample_string(&mut rand::rng(), len)
 }
 
 pub fn hash_password(password: String) -> String {

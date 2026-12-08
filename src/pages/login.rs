@@ -1,0 +1,44 @@
+use dioxus::prelude::*;
+
+use crate::{api::auth::login, components::primitive::*, util::api::*};
+
+#[component]
+pub fn LoginPage() -> Element {
+    let mut username = use_signal(|| "".to_string());
+    let mut password = use_signal(|| "".to_string());
+    let mut error = use_signal(|| "".to_string());
+
+    let nav = navigator();
+
+    let on_login = move |_| async move {
+        error.set("".to_string());
+        match login(username(), password()).await {
+            Ok(res) => match res.status() {
+                StatusCode::OK => {
+                    nav.push("/app");
+                }
+                StatusCode::UNAUTHORIZED | StatusCode::INTERNAL_SERVER_ERROR => {
+                    error.set(res.into_body().to_string().await)
+                }
+                _ => (),
+            },
+            Err(e) => error.set(e.to_string()),
+        };
+    };
+
+    rsx! {
+        main { class: "absolute-center bg-surface border-1 border-primary rounded-lg p-2 min-w-[400px]",
+            h2 { "Login" }
+            Divider {}
+            Input { label: "Username", value: username(), onchange: move |v| username.set(v) }
+            Input { label: "Password", inputtype: "password", value: password(), onchange: move |v| password.set(v) }
+            Divider {}
+            div { class: "flex flex-row justify-end",
+                Button { onclick: on_login, "Login" }
+            }
+            if error() != "" {
+                p { class: "text-danger", {error()}}
+            }
+        }
+    }
+}

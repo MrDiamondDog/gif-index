@@ -16,13 +16,13 @@ pub mod tests;
 use crate::assets::*;
 
 use crate::pages::gifs::GifsPage;
-use crate::pages::home::Home;
+use crate::pages::login::LoginPage;
 use crate::pages::notfound::PageNotFound;
 
 #[derive(Routable, Clone, PartialEq)]
 pub enum Route {
-    #[route("/")]
-    Home,
+    #[route("/login")]
+    LoginPage,
 
     #[route("/gifs")]
     GifsPage,

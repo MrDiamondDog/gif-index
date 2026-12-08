@@ -4,7 +4,6 @@ use argon2::PasswordVerifier;
 
 use crate::types::gifs::*;
 use crate::types::users::*;
-use crate::util::db::hash_password;
 
 static DB_FILE: &str = "data/sqlite.db";
 
@@ -14,7 +13,7 @@ thread_local! {
         let conn = sqlite::open(DB_FILE).expect("Could not open sqlite connection");
         conn.execute("CREATE TABLE IF NOT EXISTS user (id TEXT PRIMARY KEY NOT NULL, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL)")
             .expect("Could not create users table");
-        conn.execute("CREATE TABLE IF NOT EXISTS session (id TEXT PRIMARY KEY NOT NULL, userId TEXT UNIQUE NOT NULL, FOREIGN KEY(userId) REFERENCES user(id))")
+        conn.execute("CREATE TABLE IF NOT EXISTS session (id TEXT PRIMARY KEY NOT NULL, userId TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL, FOREIGN KEY(userId) REFERENCES user(id))")
             .expect("Could not create sessions table");
         conn.execute("CREATE TABLE IF NOT EXISTS gif (id TEXT PRIMARY KEY NOT NULL, tags TEXT NOT NULL DEFAULT \"[]\")")
             .expect("Could not create gifs table");
@@ -74,7 +73,7 @@ pub fn create_user(user: UserInsert) -> Result<User, Box<dyn std::error::Error>>
         let mut statement =
             db.prepare("INSERT INTO user VALUES(:id, :username, :password) RETURNING *")?;
 
-        let id = crate::util::db::generate_id();
+        let id = crate::util::db::generate_id(16);
         let hashed_password = crate::util::db::hash_password(user.password);
 
         statement.bind::<&[(_, sqlite::Value)]>(
@@ -100,18 +99,27 @@ pub fn create_user(user: UserInsert) -> Result<User, Box<dyn std::error::Error>>
     })
 }
 
-fn create_session(user_id: String) -> Result<String, Box<dyn std::error::Error>> {
+fn create_session(user_id: String) -> Result<Session, Box<dyn std::error::Error>> {
     DB.with(|db| {
-        let mut statement = db.prepare("INSERT INTO session VALUES (:id, :userId) RETURNING id")?;
+        let mut statement =
+            db.prepare("INSERT INTO session VALUES (:id, :userId, :expires) RETURNING *")?;
 
-        let id = crate::util::db::generate_id();
+        let id = crate::util::db::generate_id(32);
+        let expires = (time::UtcDateTime::now().unix_timestamp() * 1000) + 1000 * 60 * 60 * 24 * 30;
 
         statement.bind::<&[(_, sqlite::Value)]>(
-            &[(":id", id.into()), (":userId", user_id.into())][..],
+            &[
+                (":id", id.into()),
+                (":userId", user_id.into()),
+                (":expires", expires.into()),
+            ][..],
         )?;
 
         let res = match statement.next() {
-            Ok(sqlite::State::Row) => Ok(statement.read::<String, _>("id")?.to_string()),
+            Ok(sqlite::State::Row) => Ok(Session {
+                id: statement.read::<String, _>("id")?.to_string(),
+                expires: statement.read::<i64, _>("expires")?,
+            }),
             Ok(sqlite::State::Done) => Err("Could not create session".into()),
             Err(e) => Err(e.into()),
         };
@@ -122,14 +130,17 @@ fn create_session(user_id: String) -> Result<String, Box<dyn std::error::Error>>
     })
 }
 
-pub fn get_session_user(id: String) -> Result<Option<String>, Box<dyn std::error::Error>> {
+pub fn get_session_user(id: String) -> Result<Option<Session>, Box<dyn std::error::Error>> {
     DB.with(|db| {
         let mut statement = db.prepare("SELECT * FROM session WHERE id = ?")?;
 
         statement.bind::<(_, sqlite::Value)>((1, id.into()))?;
 
         let res = match statement.next() {
-            Ok(sqlite::State::Row) => Ok(Some(statement.read::<String, _>("userId")?.to_string())),
+            Ok(sqlite::State::Row) => Ok(Some(Session {
+                id: statement.read::<String, _>("id")?.to_string(),
+                expires: statement.read::<i64, _>("expires")?,
+            })),
             Ok(sqlite::State::Done) => Ok(None),
             Err(e) => Err(e.into()),
         };
@@ -140,14 +151,38 @@ pub fn get_session_user(id: String) -> Result<Option<String>, Box<dyn std::error
     })
 }
 
-pub fn get_or_create_session(user_id: String) -> Result<String, Box<dyn std::error::Error>> {
+pub fn get_or_create_session(user_id: String) -> Result<Session, Box<dyn std::error::Error>> {
     DB.with(|db| {
         let mut statement = db.prepare("SELECT * FROM session WHERE userId = ?")?;
 
         statement.bind::<(_, sqlite::Value)>((1, user_id.clone().into()))?;
 
         let res = match statement.next() {
-            Ok(sqlite::State::Row) => Ok(statement.read::<String, _>("id")?.to_string()),
+            Ok(sqlite::State::Row) => {
+                let id = statement.read::<String, _>("id")?.to_string();
+                let expires = statement.read::<i64, _>("expires")?;
+
+                if time::UtcDateTime::now().unix_timestamp() * 1000 > expires {
+                    let mut delete_statement = db.prepare("DELETE FROM session WHERE id = ?")?;
+                    delete_statement.bind::<(_, sqlite::Value)>((1, id.into()))?;
+
+                    create_session(user_id)
+                } else {
+                    let mut edit_statement =
+                        db.prepare("UPDATE session SET expires = :expires WHERE id = :id")?;
+                    let new_expires = (time::UtcDateTime::now().unix_timestamp() * 1000)
+                        + 1000 * 60 * 60 * 24 * 30;
+
+                    edit_statement.bind::<&[(_, sqlite::Value)]>(
+                        &[(":expires", new_expires.into()), (":id", id.clone().into())][..],
+                    )?;
+
+                    Ok(Session {
+                        id,
+                        expires: new_expires,
+                    })
+                }
+            }
             Ok(sqlite::State::Done) => create_session(user_id),
             Err(e) => Err(e.into()),
         };
@@ -200,7 +235,7 @@ pub fn create_gif(tags: Vec<String>) -> Result<GifType, Box<dyn std::error::Erro
     DB.with(|db| {
         let mut statement = db.prepare("INSERT INTO gif VALUES(:id, :tags) RETURNING *")?;
 
-        let id = crate::util::db::generate_id();
+        let id = crate::util::db::generate_id(32);
         statement.bind::<&[(_, sqlite::Value)]>(
             &[
                 (":id", id.into()),

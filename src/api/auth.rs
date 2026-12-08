@@ -8,8 +8,6 @@ use crate::db::*;
 pub async fn login(username: String, password: String) -> Result<Response> {
     let user = get_user(username.clone());
 
-    println!("{} {}", username, password);
-
     match user {
         Ok(Some(user)) => match password_matches(username, password) {
             Ok(true) => {
@@ -17,7 +15,17 @@ pub async fn login(username: String, password: String) -> Result<Response> {
                 match session {
                     Ok(session) => Ok((
                         StatusCode::OK,
-                        [("Set-Cookie", format!("session={}", session).as_str())],
+                        [(
+                            "Set-Cookie",
+                            format!(
+                                "session={}; Max-Age={}; HttpOnly; Secure; SameSite=Strict",
+                                session.id,
+                                (session.expires
+                                    - time::UtcDateTime::now().unix_timestamp() * 1000)
+                                    / 1000
+                            )
+                            .as_str(),
+                        )],
                         (),
                     )
                         .into_response()),
