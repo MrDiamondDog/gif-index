@@ -4,26 +4,40 @@ body {
 	color: var(--color-foreground);
 }
 
+a {
+	color: var(--color-primary);
+	transition: all 0.2s ease-in-out;
+
+	&:hover {
+		color: var(--color-primary-1);
+		text-decoration: underline;
+	}
+}
+
 @layer base {
 	@media (min-width: 768px) {
 		h1 {
 			font-size: 2rem !important;
 			font-weight: 700 !important;
+			margin: 0;
 		}
 
 		h2 {
 			font-size: 1.5rem !important;
 			font-weight: 600 !important;
+			margin: 0;
 		}
 
 		h3 {
 			font-size: 1.25rem !important;
 			font-weight: 500 !important;
+			margin: 0;
 		}
 
 		h4 {
 			font-size: 1rem !important;
 			font-weight: 500 !important;
+			margin: 0;
 		}
 	}
 
@@ -31,21 +45,25 @@ body {
 		h1 {
 			font-size: 1.5rem !important;
 			font-weight: 700 !important;
+			margin: 0;
 		}
 
 		h2 {
 			font-size: 1.25rem !important;
 			font-weight: 600 !important;
+			margin: 0;
 		}
 
 		h3 {
 			font-size: 1rem !important;
 			font-weight: 500 !important;
+			margin: 0;
 		}
 
 		h4 {
 			font-size: 0.8rem !important;
 			font-weight: 500 !important;
+			margin: 0;
 		}
 	}
 }

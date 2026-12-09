@@ -55,7 +55,7 @@ pub fn password_matches(
             Ok(sqlite::State::Row) => Ok(Argon2::default()
                 .verify_password(
                     password.as_bytes(),
-                    &PasswordHash::new(statement.read::<String, _>("password")?.as_str())?,
+                    &PasswordHash::new(&statement.read::<String, _>("password")?)?,
                 )
                 .is_ok()),
             Ok(sqlite::State::Done) => Ok(false),

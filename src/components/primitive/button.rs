@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::components::primitive::Spinner;
+
 #[derive(Clone, PartialEq, Default)]
 pub enum ButtonLooks {
     #[default]
@@ -14,15 +16,24 @@ pub fn Button(
     children: Element,
     href: Option<String>,
     target: Option<String>,
+    loading: Option<bool>,
     onclick: Option<Callback<Event<MouseData>>>,
     #[props(default)] look: ButtonLooks,
     btntype: Option<String>,
 ) -> Element {
     let buttonLook = match look {
-        ButtonLooks::Primary => "bg-primary hover:bg-primary-1 active:bg-primary-2",
-        ButtonLooks::Secondary => "bg-surface-1 hover:bg-surface-2 active:bg-primary-3",
-        ButtonLooks::Danger => "bg-danger hover:bg-danger-1 active:bg-danger-2",
-        ButtonLooks::Success => "bg-success hover:bg-success-1 active:bg-success-2",
+        ButtonLooks::Primary => {
+            "bg-primary hover:bg-primary-1 active:bg-primary-2 disabled:bg-primary-2"
+        }
+        ButtonLooks::Secondary => {
+            "bg-surface-1 hover:bg-surface-2 active:bg-primary-3 disabled:bg-primary-3"
+        }
+        ButtonLooks::Danger => {
+            "bg-danger hover:bg-danger-1 active:bg-danger-2 disabled:bg-danger-2"
+        }
+        ButtonLooks::Success => {
+            "bg-success hover:bg-success-1 active:bg-success-2 disabled:bg-success-2"
+        }
     };
 
     rsx! {
@@ -40,7 +51,8 @@ pub fn Button(
                 }
             },
             type: btntype,
-            {children}
+            disabled: loading.unwrap_or(false),
+            {if loading.unwrap_or(false) { rsx!{ Spinner {} } } else { children }}
         }
     }
 }

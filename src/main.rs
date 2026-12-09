@@ -18,9 +18,13 @@ use crate::assets::*;
 use crate::pages::gifs::GifsPage;
 use crate::pages::login::LoginPage;
 use crate::pages::notfound::PageNotFound;
+use crate::pages::signup::SignupPage;
 
 #[derive(Routable, Clone, PartialEq)]
 pub enum Route {
+    #[route("/signup")]
+    SignupPage,
+
     #[route("/login")]
     LoginPage,
 
