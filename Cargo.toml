@@ -16,13 +16,14 @@ sqlite = { version = "0.37.4", optional = true }
 rand = { version = "0.10.4", optional = true }
 axum = { version = "0.8.9", default-features = false }
 time = "0.3.55"
+cookie = { version = "0.18.3", optional = true }
 
 [features]
 default = ["web", "server"]
 web = ["dioxus/web"]
 desktop = ["dioxus/desktop"]
 mobile = ["dioxus/mobile"]
-server = ["dioxus/server", "dep:sqlite", "dep:argon2", "dep:rand"]
+server = ["dioxus/server", "dep:sqlite", "dep:argon2", "dep:rand", "dep:cookie"]
 
 [patch.crates-io]
 dioxus-asset-resolver = { path = "./patches/dioxus/packages/asset-resolver" }

@@ -130,7 +130,7 @@ fn create_session(user_id: String) -> Result<Session, Box<dyn std::error::Error>
     })
 }
 
-pub fn get_session_user(id: String) -> Result<Option<Session>, Box<dyn std::error::Error>> {
+pub fn get_session(id: String) -> Result<Option<Session>, Box<dyn std::error::Error>> {
     DB.with(|db| {
         let mut statement = db.prepare("SELECT * FROM session WHERE id = ?")?;
 
