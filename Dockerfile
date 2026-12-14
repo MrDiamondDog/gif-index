@@ -1,14 +1,7 @@
-FROM rust:1 AS chef
-RUN cargo install cargo-chef
+FROM rust:1 AS base
 WORKDIR /app
 
-FROM chef AS planner
-COPY . .
-RUN cargo chef prepare --recipe-path recipe.json
-
-FROM chef AS builder
-COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json
+FROM base AS builder
 COPY . .
 
 RUN curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
@@ -17,7 +10,7 @@ ENV PATH="/.cargo/bin:$PATH"
 
 RUN dx bundle --web --release
 
-FROM chef AS runtime
+FROM base AS runtime
 COPY --from=builder /app/target/dx/gif-index/release/web/ /usr/local/app
 
 ENV PORT=8080

@@ -1,7 +1,7 @@
 name: Gif Index
 services:
     website:
-        container_name: Gif Index
+        container_name: gif-index
         build: .
         volumes:
             - db:/usr/local/app/data/
