@@ -5,3 +5,7 @@ services:
         ports:
             - 8080:8080
         build: .
+        volumes:
+            - db:/usr/local/app/data/
+volumes:
+    db:
