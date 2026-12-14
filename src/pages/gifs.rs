@@ -1,9 +1,11 @@
 use dioxus::prelude::*;
+use futures::FutureExt;
 
 use crate::api::gifs::*;
 use crate::components::gifs::*;
 use crate::components::primitive::*;
 use crate::types::gifs::*;
+use crate::util::api::ToStringForBody;
 
 #[component]
 pub fn GifsPage() -> Element {
@@ -12,9 +14,13 @@ pub fn GifsPage() -> Element {
     use_future(move || async move {
         gifs_list.set(Some(
             get_gifs()
-                .await
-                .and_then(|res| Ok(res.gifs))
-                .unwrap_or(vec![]),
+                .then(|res| async move {
+                    serde_json::from_str::<Vec<GifType>>(
+                        res.unwrap().into_body().to_string().await.as_str(),
+                    )
+                    .unwrap()
+                })
+                .await,
         ))
     });
 
@@ -33,20 +39,40 @@ pub fn GifsPage() -> Element {
                         div { class: "flex flex-row gap-2",
                             div { class: "flex flex-col gap-2",
                                 {gifs_even.map(move |(i, gif)| {
-                                    rsx! { Gif { gif: gif.clone(), onchange: move |newgif| {
-                                        let mut list = gifs_list().unwrap_or(vec![]);
-                                        list[i] = newgif;
-                                        gifs_list.set(Some(list));
-                                    } }}
+                                    rsx! { Gif {
+                                        gif: gif.clone(),
+                                        onchange: move |newgif: GifType| async move {
+                                            let mut list = gifs_list().unwrap_or(vec![]);
+                                            list[i] = newgif.clone();
+                                            gifs_list.set(Some(list));
+                                            edit_gif(newgif).await;
+                                        },
+                                        ondelete: move |_| async move {
+                                            let mut list = gifs_list().unwrap_or(vec![]);
+                                            let gif = list.remove(i);
+                                            gifs_list.set(Some(list));
+                                            delete_gif(gif.id).await;
+                                        }
+                                    }}
                                 })}
                             }
                             div { class: "flex flex-col gap-2",
                                 {gifs_odd.map(move |(i, gif)| {
-                                    rsx! { Gif { gif: gif.clone(), onchange: move |newgif| {
-                                        let mut list = gifs_list().unwrap_or(vec![]);
-                                        list[i] = newgif;
-                                        gifs_list.set(Some(list));
-                                    } }}
+                                    rsx! { Gif {
+                                        gif: gif.clone(),
+                                        onchange: move |newgif: GifType| async move {
+                                            let mut list = gifs_list().unwrap_or(vec![]);
+                                            list[i] = newgif.clone();
+                                            gifs_list.set(Some(list));
+                                            edit_gif(newgif).await;
+                                        },
+                                        ondelete: move |_| async move {
+                                            let mut list = gifs_list().unwrap_or(vec![]);
+                                            let gif = list.remove(i);
+                                            gifs_list.set(Some(list));
+                                            delete_gif(gif.id).await;
+                                        }
+                                    }}
                                 })}
                             }
                         }

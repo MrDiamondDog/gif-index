@@ -1,0 +1,7 @@
+name: Gif Index
+services:
+    website:
+        container_name: Gif Index
+        ports:
+            - 8080:8080
+        build: .

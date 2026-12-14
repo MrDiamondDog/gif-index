@@ -5,7 +5,9 @@ pub struct GifType {
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct GifsResponse {
-    pub count: usize,
-    pub gifs: Vec<GifType>,
+pub struct DiscordGif {
+    pub src: String,
+    pub proxy: String,
+    pub width: u32,
+    pub height: u32,
 }

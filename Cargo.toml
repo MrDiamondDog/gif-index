@@ -17,6 +17,7 @@ rand = { version = "0.10.4", optional = true }
 axum = { version = "0.8.9", default-features = false }
 time = "0.3.55"
 cookie = { version = "0.18.3", optional = true }
+regex = "1.13.2"
 
 [features]
 default = ["web", "server"]

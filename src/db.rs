@@ -118,6 +118,7 @@ fn create_session(user_id: String) -> Result<Session, Box<dyn std::error::Error>
         let res = match statement.next() {
             Ok(sqlite::State::Row) => Ok(Session {
                 id: statement.read::<String, _>("id")?.to_string(),
+                user_id: statement.read::<String, _>("userId")?.to_string(),
                 expires: statement.read::<i64, _>("expires")?,
             }),
             Ok(sqlite::State::Done) => Err("Could not create session".into()),
@@ -139,7 +140,33 @@ pub fn get_session(id: String) -> Result<Option<Session>, Box<dyn std::error::Er
         let res = match statement.next() {
             Ok(sqlite::State::Row) => Ok(Some(Session {
                 id: statement.read::<String, _>("id")?.to_string(),
+                user_id: statement.read::<String, _>("userId")?.to_string(),
                 expires: statement.read::<i64, _>("expires")?,
+            })),
+            Ok(sqlite::State::Done) => Ok(None),
+            Err(e) => Err(e.into()),
+        };
+
+        drop(statement);
+
+        res
+    })
+}
+
+pub fn get_user_by_session(id: String) -> Result<Option<User>, Box<dyn std::error::Error>> {
+    let session = match get_session(id.clone())? {
+        Some(s) => s,
+        None => return Ok(None),
+    };
+    DB.with(|db| {
+        let mut statement = db.prepare("SELECT * FROM user WHERE id = ?")?;
+
+        statement.bind::<(_, sqlite::Value)>((1, session.user_id.into()))?;
+
+        let res = match statement.next() {
+            Ok(sqlite::State::Row) => Ok(Some(User {
+                id,
+                username: statement.read::<String, _>("username")?.to_string(),
             })),
             Ok(sqlite::State::Done) => Ok(None),
             Err(e) => Err(e.into()),
@@ -179,6 +206,7 @@ pub fn get_or_create_session(user_id: String) -> Result<Session, Box<dyn std::er
 
                     Ok(Session {
                         id,
+                        user_id,
                         expires: new_expires,
                     })
                 }
@@ -258,5 +286,49 @@ pub fn create_gif(tags: Vec<String>) -> Result<GifType, Box<dyn std::error::Erro
         drop(statement);
 
         res
+    })
+}
+
+pub fn edit_gif(new_gif: GifType) -> Result<GifType, Box<dyn std::error::Error>> {
+    DB.with(|db| {
+        let mut statement = db.prepare("UPDATE gif SET tags = :tags WHERE id = :id RETURNING *")?;
+        statement.bind::<&[(_, sqlite::Value)]>(
+            &[
+                (
+                    ":tags",
+                    serde_json::to_value(new_gif.tags)
+                        .unwrap()
+                        .to_string()
+                        .into(),
+                ),
+                (":id", new_gif.id.clone().into()),
+            ][..],
+        )?;
+
+        let res = match statement.next() {
+            Ok(sqlite::State::Row) => Ok(GifType {
+                id: new_gif.id,
+                tags: serde_json::from_str(&statement.read::<String, _>("tags")?)?,
+            }),
+            Ok(sqlite::State::Done) => Err("Could not edit gif".into()),
+            Err(e) => Err(e.into()),
+        };
+
+        drop(statement);
+
+        res
+    })
+}
+
+pub fn delete_gif(id: String) -> Result<(), Box<dyn std::error::Error>> {
+    DB.with(|db| {
+        let mut statement = db.prepare("DELETE FROM gif WHERE id = ?")?;
+        statement.bind::<(_, sqlite::Value)>((1, id.into()))?;
+
+        while statement.next().unwrap() != sqlite::State::Done {}
+
+        drop(statement);
+
+        Ok(())
     })
 }

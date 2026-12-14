@@ -15,5 +15,6 @@ pub struct UserInsert {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Session {
     pub id: String,
+    pub user_id: String,
     pub expires: i64,
 }
