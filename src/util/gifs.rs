@@ -1,5 +1,9 @@
 use std::{
-    fs, hash::{DefaultHasher, Hash, Hasher}, process::{Command, Stdio}, str::FromStr, time::Duration,
+    fs,
+    hash::{DefaultHasher, Hash, Hasher},
+    process::{Command, Stdio},
+    str::FromStr,
+    time::Duration,
 };
 
 use dioxus::logger::tracing::debug;
@@ -91,23 +95,27 @@ pub async fn import_gif(gif: DiscordGif) -> Result<GifType, GifImportError> {
         return Err(GifImportError::AlreadyExists);
     }
 
-    let mut src_valid = false;
+    let mut src_valid;
     let mut src_req = reqwest::get(gif.src.clone()).await;
-    while src_req == Err {
-    	debug!("Src request failed, trying again in 1s...");
-    	std::thread::sleep(Duration::from_secs(1));
-     	src_req = reqwest::get(gif.src.clone()).await;
+    while src_req.is_err() {
+        debug!("Src request failed, trying again in 1s...");
+        std::thread::sleep(Duration::from_secs(1));
+        src_req = reqwest::get(gif.src.clone()).await;
     }
-    src_valid = src_req.unwrap().error_for_status() != Err;
+    src_valid = !src_req.unwrap().error_for_status().is_err();
 
-    let mut proxy_valid = false;
+    let mut proxy_valid;
     let mut proxy_req = reqwest::get(gif.proxy.clone()).await;
-    while proxy_req == Err {
-    	debug!("Proxy request failed, trying again in 1s...");
-    	std::thread::sleep(Duration::from_secs(1));
-     	proxy_req = reqwest::get(gif.proxy.clone()).await;
+    while proxy_req.is_err() {
+        debug!("Proxy request failed, trying again in 1s...");
+        std::thread::sleep(Duration::from_secs(1));
+        proxy_req = reqwest::get(gif.proxy.clone()).await;
     }
-    proxy_valid = proxy_req.unwrap().error_for_status() != Err;
+    proxy_valid = !proxy_req.unwrap().error_for_status().is_err();
+
+    if !src_valid && !proxy_valid {
+        return Err(GifImportError::Deleted);
+    }
 
     let src_url = Url::from_str(&gif.src).unwrap();
     let proxy_url = Url::from_str(&gif.proxy.replace("format=webp", "format=gif")).unwrap();
